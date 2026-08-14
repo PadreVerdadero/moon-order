@@ -361,9 +361,21 @@ input {
   filter: grayscale(0.2);
   box-shadow: inset 0 0 0 1px #e25c4a55, 0 8px 20px #0006;
 }
-.player.dead.shown.crane .seat-face,
-.player.dead.shown.lotus .seat-face,
-.player.dead.shown.ronin .seat-face { filter: grayscale(0.45) brightness(0.85); }
+.player.dead.shown.crane .seat-face {
+  background: linear-gradient(180deg, #d45a4a, #8a2e24);
+  border-color: #e8a598;
+  filter: grayscale(0.45) brightness(0.85);
+}
+.player.dead.shown.lotus .seat-face {
+  background: linear-gradient(180deg, #4aa8b8, #245864);
+  border-color: #7ec8d4;
+  filter: grayscale(0.45) brightness(0.85);
+}
+.player.dead.shown.ronin .seat-face {
+  background: linear-gradient(180deg, #e4c98a, #8a7340);
+  border-color: #f0e6c8;
+  filter: grayscale(0.45) brightness(0.85);
+}
 .player.dead .standee { transform: none; filter: grayscale(0.7); opacity: 0.7; }
 .player.dead .name { color: #ffb4ac; text-decoration: line-through; text-decoration-thickness: 2px; }
 .fallen-banner {
@@ -1067,8 +1079,7 @@ input {
 .recap-win.win-lotus .recap-kicker,
 .recap-win.win-lotus h2,
 .recap-win.win-lotus .recap-how { color: #dff7fb; }
-.recap-win.win-ronin,
-.recap-win.win-tie {
+.recap-win.win-ronin {
   background: var(--ronin);
   border-color: #f0e6c8;
 }
@@ -1076,10 +1087,22 @@ input {
 .recap-win.win-ronin .recap-kicker,
 .recap-win.win-ronin h2,
 .recap-win.win-ronin .recap-how,
+.recap-win.by-mastermind.win-ronin,
+.recap-win.by-mastermind.win-ronin .recap-kicker,
+.recap-win.by-mastermind.win-ronin h2,
+.recap-win.by-mastermind.win-ronin .recap-how { color: #111; }
+.recap-win.win-tie {
+  background: #6b3d9c;
+  border-color: #c4a4ef;
+}
 .recap-win.win-tie,
 .recap-win.win-tie .recap-kicker,
 .recap-win.win-tie h2,
-.recap-win.win-tie .recap-how { color: var(--gold); }
+.recap-win.win-tie .recap-how { color: #fff; }
+.recap-win.win-tie.ronin-alive,
+.recap-win.win-tie.ronin-alive .recap-kicker,
+.recap-win.win-tie.ronin-alive h2,
+.recap-win.win-tie.ronin-alive .recap-how { color: var(--gold); }
 .recap-win.ronin-also,
 .recap-win.ronin-also .recap-kicker,
 .recap-win.ronin-also h2,
@@ -1103,13 +1126,9 @@ input {
 .recap-win.by-mastermind.win-lotus:not(.ronin-also) h2,
 .recap-win.by-mastermind.win-lotus:not(.ronin-also) .recap-how { color: var(--lotus); }
 .recap-win.by-mastermind.ronin-also,
-.recap-win.by-mastermind.win-ronin,
 .recap-win.by-mastermind.ronin-also .recap-kicker,
 .recap-win.by-mastermind.ronin-also h2,
-.recap-win.by-mastermind.ronin-also .recap-how,
-.recap-win.by-mastermind.win-ronin .recap-kicker,
-.recap-win.by-mastermind.win-ronin h2,
-.recap-win.by-mastermind.win-ronin .recap-how { color: #fff; }
+.recap-win.by-mastermind.ronin-also .recap-how { color: #fff; }
 .recap-kicker {
   margin: 0 0 0.2rem;
   font-size: 0.68rem;
@@ -1338,19 +1357,131 @@ input {
 .game.mobile .night-name { font-size: 0.5rem; }
 .game.mobile .night-chip .card-glyph { width: 12px; height: 12px; }
 .game.mobile .player {
-  width: 92px;
-  height: 92px;
+  width: 62px;
+  height: 62px;
 }
 .game.mobile .table[data-count="8"] .player,
 .game.mobile .table[data-count="9"] .player,
 .game.mobile .table[data-count="10"] .player,
 .game.mobile .table[data-count="11"] .player {
-  width: 78px;
-  height: 78px;
+  width: 50px;
+  height: 50px;
 }
-.game.mobile .seat-house .house-mark { width: 22px; height: 22px; }
+.game.mobile .seat-face { padding: 0.12rem 0.08rem 0.08rem; }
+.game.mobile .seat-house .house-mark { width: 16px; height: 16px; padding: 2px; }
 .game.mobile .seat-rank { font-size: 0.78rem; }
-.game.mobile .player .name { font-size: 0.62rem; }
+.game.mobile .table[data-count="8"] .seat-house .house-mark,
+.game.mobile .table[data-count="9"] .seat-house .house-mark,
+.game.mobile .table[data-count="10"] .seat-house .house-mark,
+.game.mobile .table[data-count="11"] .seat-house .house-mark {
+  width: 13px;
+  height: 13px;
+}
+.game.mobile .table[data-count="8"] .seat-rank,
+.game.mobile .table[data-count="9"] .seat-rank,
+.game.mobile .table[data-count="10"] .seat-rank,
+.game.mobile .table[data-count="11"] .seat-rank { font-size: 0.68rem; }
+.game.mobile .player .name { font-size: 0.48rem; }
+.game.mobile .standee { width: 18px; height: 18px; margin: 0 0 0.05rem; }
+.game.mobile .player .meta,
+.game.mobile .player .intel-stack,
+.game.mobile .player .played-mini { display: none; }
+.game.mobile .fallen-banner,
+.game.mobile .revealed-banner {
+  font-size: 0.38rem;
+  letter-spacing: 0.08em;
+  padding: 0.02rem 0.18rem;
+}
+.game.mobile .fallen-banner { top: 14%; }
+.game.mobile .revealed-banner { top: 6%; }
+.game.mobile .player .claim-wrap {
+  width: 78%;
+  bottom: 0;
+  transform: translate(-50%, 58%);
+}
+.game.mobile .player .claim-btn { padding: 0.06rem 0.12rem; font-size: 0.48rem; }
+.game.mobile .player .claim-empty { font-size: 0.48rem; }
+.game.mobile .honor-dot { width: 5px; height: 5px; }
+.game.mobile .honor-dots,
+.game.mobile .player.claim-up .honor-dots {
+  top: -11px;
+  bottom: auto;
+  gap: 2px;
+}
+.game.mobile .mobile-dock {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 400px);
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+.game.mobile .mobile-dock > * { pointer-events: auto; }
+.game.mobile .mobile-layers {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: #0b1220ee;
+}
+.game.mobile .mobile-layers button {
+  border: none;
+  border-radius: 0;
+  padding: 0.28rem 0.9rem;
+  font-size: 0.72rem;
+  background: transparent;
+  color: var(--ink);
+}
+.game.mobile .mobile-layers button:not(.ghost) {
+  background: linear-gradient(#2a1f12, #18140e);
+  color: var(--gold);
+}
+.game.mobile .mobile-prompt-bar {
+  width: 100%;
+  max-height: 22dvh;
+  overflow: auto;
+  padding: 0.4rem 0.5rem 0.45rem;
+  border-radius: 12px;
+  background: #0d1524f2;
+  border: 1px solid #3a4666;
+  box-shadow: 0 12px 28px #0008;
+}
+.game.mobile .mobile-prompt-bar .prompt { margin-top: 0; }
+.game.mobile .mobile-prompt-bar .prompt h2 { font-size: 0.88rem; margin-bottom: 0.15rem; }
+.game.mobile .mobile-prompt-bar .prompt p { font-size: 0.75rem; margin-bottom: 0.3rem; }
+.game.mobile .mobile-prompt-bar .hand { display: none; }
+.game.mobile.layer-table .hand-stage {
+  z-index: 1;
+  visibility: hidden;
+  pointer-events: none;
+}
+.game.mobile.layer-table .player {
+  z-index: 18;
+}
+.game.mobile.layer-hand .hand-stage {
+  z-index: 24;
+  width: min(96%, 440px);
+  max-height: calc(100% - 3.4rem);
+  top: calc(50% + 22px);
+  visibility: visible;
+  pointer-events: auto;
+}
+.game.mobile.layer-hand .player {
+  z-index: 4;
+  pointer-events: none;
+}
+.game.mobile.layer-hand .hand-stage.with-recap {
+  max-height: calc(100% - 3.4rem);
+}
+.game.mobile.layer-table .player:has(.claim-picker),
+.game.mobile.layer-table .player.pickable {
+  z-index: 26;
+}
 .game.mobile .hand-stage {
   width: min(94%, 420px);
   max-height: 62%;
@@ -1388,4 +1519,3 @@ input {
 .game.mobile .guide-overlay { padding: 3.2rem 0.6rem 0.8rem; }
 .game.mobile .guide-sheet { padding: 0.9rem 0.85rem 1rem; }
 .game.mobile .rail-toggle { top: 4px; padding: 0.18rem 0.4rem; font-size: 0.64rem; }
-.game.mobile .honor-dot { width: 6px; height: 6px; }

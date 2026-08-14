@@ -38,6 +38,9 @@ let hideRight = localStorage.getItem("notn-hide-right") === "1";
 const savedMobile = localStorage.getItem("notn-mobile");
 let mobileUi =
   savedMobile === "1" || (savedMobile !== "0" && window.matchMedia("(max-width: 720px)").matches);
+let mobileLayer: "table" | "hand" = "table";
+let mobileLayerLocked = false;
+let mobileLayerKey = "";
 let guideOpen: string | null = null;
 let guideHoverTimer = 0;
 
@@ -501,10 +504,12 @@ function recapHtml(v: ClientView): string {
     )
     .join("");
   const events = r.events.map((e) => `<li>${esc(e)}</li>`).join("");
+  const roninAlive = r.seats.some((s) => s.alive && s.house?.house === "ronin");
   const winCls = [
     `win-${r.winner ?? "tie"}`,
     r.byMastermind ? "by-mastermind" : "",
     r.roninAlso ? "ronin-also" : "",
+    roninAlive ? "ronin-alive" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -634,6 +639,13 @@ function adminBar(v: ClientView): string {
   </div>`;
 }
 
+function knownSeatHouse(p: PublicPlayer, v: ClientView): HouseCard | null {
+  if (p.revealedHouse) return p.revealedHouse;
+  if (p.isYou && v.yourHouse) return v.yourHouse;
+  if (p.intel?.house && !p.intel.houseStale) return p.intel.house;
+  return null;
+}
+
 function honorDots(count: number): string {
   if (count <= 0) return "";
   const shown = Math.min(count, 8);
@@ -722,12 +734,34 @@ function intelBlock(p: PublicPlayer, v: ClientView): { notes: string; claim: str
   };
 }
 
+function desiredMobileLayer(v: ClientView): "table" | "hand" {
+  const k = v.prompt?.kind;
+  if (v.recap) return "hand";
+  if (v.phase === "draft1" || v.phase === "draft2") return "hand";
+  if (k === "draft" || k === "play_or_pass" || k === "react" || k === "gravedigger" || k === "merchant") {
+    return "hand";
+  }
+  return "table";
+}
+
+function syncMobileLayer(v: ClientView) {
+  const key = `${v.phase}|${v.prompt?.kind ?? ""}|${v.recap ? "r" : ""}|${v.focus?.verb ?? ""}`;
+  if (key !== mobileLayerKey) {
+    mobileLayerKey = key;
+    mobileLayerLocked = false;
+  }
+  if (!mobileLayerLocked) mobileLayer = desiredMobileLayer(v);
+}
+
 function seatRing(index: number, total: number, youIndex: number): { x: number; y: number } {
   const n = Math.max(total, 1);
   const angle = Math.PI / 2 + ((index - youIndex) / n) * Math.PI * 2;
+  const rx = mobileUi ? (n >= 8 ? 42 : 40) : 37;
+  const ry = mobileUi ? (n >= 8 ? 35 : 33) : 39;
+  const cy = mobileUi ? 56 : 50;
   return {
-    x: 50 + Math.cos(angle) * 37,
-    y: 50 + Math.sin(angle) * 39,
+    x: 50 + Math.cos(angle) * rx,
+    y: cy + Math.sin(angle) * ry,
   };
 }
 
@@ -767,6 +801,7 @@ function visibleHand(v: ClientView): NinjaCard[] {
 }
 
 function renderGame(v: ClientView) {
+  if (mobileUi) syncMobileLayer(v);
   const phase =
     v.phase === "night" && v.nightStep
       ? STEP_LABEL[v.nightStep]
@@ -779,9 +814,12 @@ function renderGame(v: ClientView) {
             : v.phase === "game_over"
               ? "Victory"
               : v.phase;
+  const promptBlock = v.prompt ? promptHtml(v.prompt, true) : "";
+  const showHandPrompt = !mobileUi || mobileLayer === "hand";
+  const showTablePrompt = mobileUi && mobileLayer === "table" && !!(v.prompt || error);
 
   app.innerHTML = `
-    <div class="game${mobileUi ? " mobile" : ""}">
+    <div class="game${mobileUi ? ` mobile layer-${mobileLayer}` : ""}">
       ${phaseGuide(v)}
       <div class="layout${hideLeft ? " hide-left" : ""}${hideRight ? " hide-right" : ""}">
         <aside class="side chrome-side">
@@ -815,13 +853,24 @@ function renderGame(v: ClientView) {
                       ),
                     )
                     .join("")}</div>
-                  ${v.prompt ? promptHtml(v.prompt, true) : ""}
+                  ${showHandPrompt ? promptBlock : ""}
                   <div class="meta">${esc(v.youName)} · your honor (hidden from the table) · ${v.yourPoints} pts</div>
                   <div class="tokens">${v.yourHonor.map((t) => `<div class="star">${t.value}</div>`).join("")}</div>
-                  ${error ? `<p class="error">${esc(error)}</p>` : ""}
+                  ${showHandPrompt && error ? `<p class="error">${esc(error)}</p>` : ""}
                 </div>
               </div>
             </div>
+            ${
+              mobileUi
+                ? `<div class="mobile-dock">
+              <div class="mobile-layers">
+                <button type="button" class="${mobileLayer === "table" ? "" : "ghost"}" data-act="mobile-table">Players</button>
+                <button type="button" class="${mobileLayer === "hand" ? "" : "ghost"}" data-act="mobile-hand">Hand</button>
+              </div>
+              ${showTablePrompt ? `<div class="mobile-prompt-bar">${promptBlock}${error ? `<p class="error">${esc(error)}</p>` : ""}</div>` : ""}
+            </div>`
+                : ""
+            }
             ${v.players
               .map((p, i) => {
                 const youIndex = Math.max(0, v.players.findIndex((x) => x.isYou));
@@ -831,7 +880,7 @@ function renderGame(v: ClientView) {
                   p.connected ? "" : "away",
                 ].filter(Boolean);
                 const intel = intelBlock(p, v);
-                const house = p.revealedHouse ?? (p.isYou ? v.yourHouse : null);
+                const house = knownSeatHouse(p, v);
                 const houseCls = house ? ` shown ${house.house}` : "";
                 return `<article class="player ${p.isYou ? "you" : ""} ${p.alive ? "" : "dead"} ${p.connected ? "" : "offline"} ${seatFocusClass(p, v)} ${seatPickClass(p, v)} ${seatClaimDir(i, v.players.length, youIndex)}${houseCls}" data-pid="${esc(p.id)}" style="${seatStyle(i, v.players.length, youIndex)}" ${v.isAdmin ? `data-control="${esc(p.id)}"` : ""}>
               <div class="seat-face">
@@ -956,6 +1005,16 @@ function renderGame(v: ClientView) {
       if (act === "toggle-right") {
         hideRight = !hideRight;
         localStorage.setItem("notn-hide-right", hideRight ? "1" : "0");
+        render();
+      }
+      if (act === "mobile-table") {
+        mobileLayer = "table";
+        mobileLayerLocked = true;
+        render();
+      }
+      if (act === "mobile-hand") {
+        mobileLayer = "hand";
+        mobileLayerLocked = true;
         render();
       }
     });
